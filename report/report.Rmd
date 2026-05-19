@@ -1,0 +1,244 @@
+---
+title: "GEO Transcriptome Analysis Report"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+params:
+  result_dir: ""
+  config_file: ""
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+result_dir <- normalizePath(params$result_dir, winslash = "/", mustWork = FALSE)
+config_file <- params$config_file
+`%||%` <- function(x, y) {
+  if (is.null(x) || length(x) == 0) y else x
+}
+
+safe_read_csv <- function(path) {
+  if (file.exists(path)) {
+    read.csv(path, stringsAsFactors = FALSE, check.names = FALSE)
+  } else {
+    data.frame(message = paste("文件不存在：", basename(path)))
+  }
+}
+
+safe_read_rds <- function(path) {
+  if (file.exists(path)) readRDS(path) else NULL
+}
+
+show_text_file <- function(path) {
+  if (file.exists(path)) {
+    cat(paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+  } else {
+    cat("未生成：", basename(path))
+  }
+}
+
+show_fig <- function(file_name) {
+  path <- file.path(result_dir, "figures", file_name)
+  if (file.exists(path)) {
+    knitr::include_graphics(path)
+  } else {
+    cat("未生成图片：", file_name)
+  }
+}
+
+cfg <- if (file.exists(config_file)) yaml::read_yaml(config_file) else list()
+exp <- safe_read_rds(file.path(result_dir, "data", "expression_processed.rds"))
+group <- safe_read_rds(file.path(result_dir, "data", "group.rds"))
+deg <- safe_read_csv(file.path(result_dir, "tables", "deg_all.csv"))
+go_result <- safe_read_csv(file.path(result_dir, "tables", "go_result.csv"))
+kegg_result <- safe_read_csv(file.path(result_dir, "tables", "kegg_result.csv"))
+```
+
+# 项目信息
+
+```{r project-info}
+project_info <- data.frame(
+  item = c("GSE 编号", "物种", "数据类型", "平台 GPL", "差异分析方法", "logFC 阈值", "P/FDR 阈值", "P 值列"),
+  value = c(
+    cfg$gse_id %||% "",
+    cfg$species %||% "",
+    cfg$data_type %||% "",
+    cfg$gpl_number %||% "",
+    cfg$deg_method %||% "",
+    cfg$logFC_cutoff %||% "",
+    cfg$p_cutoff %||% "",
+    cfg$p_value_type %||% ""
+  )
+)
+knitr::kable(project_info)
+```
+
+# GEO 数据概况
+
+```{r geo-overview}
+platforms <- safe_read_csv(file.path(result_dir, "metadata", "platform_candidates.csv"))
+knitr::kable(platforms)
+```
+
+```{r platform-info, results='asis'}
+cat("\n\n平台信息：\n\n")
+cat("```text\n")
+show_text_file(file.path(result_dir, "metadata", "platform_info.txt"))
+cat("\n```\n")
+```
+
+# 分组信息
+
+```{r group-info}
+group_check <- safe_read_csv(file.path(result_dir, "metadata", "group_check.csv"))
+knitr::kable(group_check)
+```
+
+```{r group-count}
+if (!is.null(group)) {
+  knitr::kable(as.data.frame(table(Group = group)))
+} else {
+  cat("未找到 group.rds。")
+}
+```
+
+```{r group-source, results='asis'}
+cat("```text\n")
+show_text_file(file.path(result_dir, "metadata", "group_info.txt"))
+cat("\n```\n")
+```
+
+# 表达矩阵 QC
+
+```{r exp-summary}
+exp_summary <- data.frame(
+  item = c("dim(exp)", "range(exp)", "是否存在 NA"),
+  value = c(
+    if (!is.null(exp)) paste(dim(exp), collapse = " x ") else "未找到表达矩阵",
+    if (!is.null(exp)) paste(signif(range(exp, na.rm = TRUE), 5), collapse = " to ") else "",
+    if (!is.null(exp)) anyNA(exp) else ""
+  )
+)
+knitr::kable(exp_summary)
+```
+
+```{r expression-check, results='asis'}
+cat("```text\n")
+show_text_file(file.path(result_dir, "metadata", "expression_preprocess_info.txt"))
+cat("\n```\n")
+```
+
+## 箱线图
+
+```{r boxplot, fig.align='center', out.width='95%'}
+show_fig("boxplot_expression.png")
+```
+
+## PCA
+
+```{r pca, fig.align='center', out.width='80%'}
+show_fig("pca.png")
+```
+
+## 样本相关性热图
+
+```{r cor-heatmap, fig.align='center', out.width='90%'}
+show_fig("sample_correlation_heatmap.png")
+```
+
+## Top Variable Genes 热图
+
+```{r top-var-heatmap, fig.align='center', out.width='90%'}
+show_fig("top_variable_heatmap.png")
+```
+
+# 差异分析结果
+
+```{r deg-counts}
+if ("change" %in% names(deg)) {
+  knitr::kable(as.data.frame(table(change = deg$change)))
+} else {
+  cat("deg_all.csv 中尚无 change 列。")
+}
+```
+
+```{r deg-preview}
+knitr::kable(utils::head(deg, 20))
+```
+
+```{r deg-info, results='asis'}
+cat("```text\n")
+show_text_file(file.path(result_dir, "metadata", "deg_info.txt"))
+cat("\n```\n")
+```
+
+## 火山图
+
+```{r volcano, fig.align='center', out.width='80%'}
+show_fig("volcano.png")
+```
+
+## 差异基因热图
+
+```{r deg-heatmap, fig.align='center', out.width='90%'}
+show_fig("deg_heatmap.png")
+```
+
+# 富集分析
+
+## GO 结果
+
+```{r go-table}
+knitr::kable(utils::head(go_result, 20))
+```
+
+```{r go-plots, fig.align='center', out.width='80%'}
+show_fig("go_barplot.png")
+show_fig("go_dotplot.png")
+```
+
+## KEGG 结果
+
+```{r kegg-table}
+knitr::kable(utils::head(kegg_result, 20))
+```
+
+```{r kegg-plots, fig.align='center', out.width='80%'}
+show_fig("kegg_barplot.png")
+show_fig("kegg_dotplot.png")
+```
+
+# 运行信息
+
+```{r session-info}
+packages <- c(
+  "GEOquery", "Biobase", "limma", "edgeR", "DESeq2",
+  "clusterProfiler", "AnnotationDbi", cfg$orgdb_package %||% "",
+  "ggplot2", "pheatmap", "yaml"
+)
+packages <- unique(packages[nzchar(packages)])
+pkg_versions <- data.frame(
+  package = packages,
+  version = vapply(packages, function(pkg) {
+    if (requireNamespace(pkg, quietly = TRUE)) as.character(utils::packageVersion(pkg)) else "not installed"
+  }, character(1))
+)
+knitr::kable(pkg_versions)
+```
+
+```{r r-version}
+cat(R.version.string)
+```
+
+## config_used.yaml 摘要
+
+```{r config-used, results='asis'}
+if (file.exists(config_file)) {
+  cat("```yaml\n")
+  cat(paste(readLines(config_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+  cat("\n```\n")
+} else {
+  cat("未找到 config_used.yaml。")
+}
+```

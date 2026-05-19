@@ -1,0 +1,91 @@
+# Safe reset template for a new GSE analysis.
+# Copy this file to config/config.yaml before starting a new GSE.
+# Keep comments ASCII-only so yaml::read_yaml() works reliably on Windows.
+
+project_name: "GEO_transcriptome_analysis"
+gse_id: "GSE_NEW"
+output_dir: "results"
+result_dir_override: ""
+
+species: "human"
+kegg_organism: "hsa"
+orgdb_package: "org.Hs.eg.db"
+
+run_mode: "precheck"
+
+manual_checkpoints: true
+stop_after_download: true
+stop_after_group_check: true
+stop_after_annotation_check: true
+stop_after_qc: false
+
+get_gpl: false
+destdir: "data"
+use_geoChina: false
+timeout: 100000
+pandoc_dir: "D:/R/RStudio/resources/app/bin/quarto/bin/tools"
+
+data_type: "auto"
+
+eset_index: "auto"
+gpl_number: "auto"
+
+group_source_column: "auto"
+control_label: "Normal"
+treatment_label: "Disease"
+group_levels:
+  - "Normal"
+  - "Disease"
+
+control_keywords: []
+treatment_keywords: []
+
+manual_group_file: ""
+
+include_samples: []
+exclude_samples: []
+
+log2_transform: "auto"
+log2_offset: 1
+
+filter_low_expression: true
+min_count: 10
+min_cpm: 1
+min_samples: 2
+
+annotation_method: "auto"
+annotation_package: "auto"
+manual_annotation_file: ""
+probe_id_col: "probe_id"
+symbol_col: "symbol"
+
+gene_id_type: "auto"
+gtf_file: ""
+gene_biotype_filter: "protein_coding"
+
+deg_method: "auto"
+contrast: "Disease_vs_Normal"
+deg_filter_mode: "relaxed_fdr"
+logFC_cutoff: 0.5
+p_cutoff: 0.1
+p_value_type: "adj.P.Val"
+use_adjusted_p: true
+
+top_variable_genes: 1000
+heatmap_scale: "row"
+show_rownames: false
+show_colnames: false
+volcano_label_top_n: 10
+figure_width: 8
+figure_height: 6
+save_png: true
+save_pdf: true
+
+run_go: true
+run_kegg: true
+run_gsea: false
+run_gsva: false
+go_ontology: "ALL"
+readable: true
+enrich_pvalue_cutoff: 0.1
+enrich_qvalue_cutoff: 0.25

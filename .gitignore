@@ -1,0 +1,36 @@
+# R session and workspace files
+.Rhistory
+.RData
+.Ruserdata
+
+# RStudio project state
+.Rproj.user/
+
+# Local environment variables and secrets
+.Renviron
+.env
+
+# GEO downloaded data and analysis outputs
+data/
+results/
+logs/
+
+# Large local renv package library; keep renv.lock and renv/activate.R
+renv/library/
+renv/staging/
+renv/python/
+
+# Rendered/intermediate report artifacts created during runs
+report/*.html
+report/*.pdf
+report/*_files/
+
+# OS/editor noise
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.log
